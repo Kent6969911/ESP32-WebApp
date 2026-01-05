@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>ESP32 Dashboard</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    body {
+      background: #111;
+      color: #0f0;
+      font-family: Arial;
+      text-align: center;
+    }
+    .card {
+      background: #222;
+      margin: 10px;
+      padding: 15px;
+      border-radius: 10px;
+    }
+    canvas {
+      max-width: 100%;
+    }
+    button {
+      padding: 10px;
+      background: red;
+      color: white;
+      border: none;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<h1>📊 ESP32 Live Dashboard</h1>
+<button onclick="logout()">Logout</button>
+
+<div class="card">🌡 Temp: <span id="temp">--</span> °C</div>
+<div class="card">💧 Humidity: <span id="hum">--</span> %</div>
+<div class="card">📏 Distance: <span id="dist">--</span> cm</div>
+<div class="card">🌱 Soil: <span id="soil">--</span></div>
+
+<canvas id="chart"></canvas>
+
+<script>
+if (localStorage.getItem("loggedIn") !== "yes") {
+  window.location.href = "login.html";
+}
+
+function logout() {
+  localStorage.removeItem("loggedIn");
+  window.location.href = "login.html";
+}
+
+const ESP32 = "https://abc123.ngrok-free.app/data"; // CHANGE THIS
+
+let labels = [];
+let tempData = [];
+
+const ctx = document.getElementById("chart").getContext("2d");
+const chart = new Chart(ctx, {
+  type: "line",
+  data: {
+    labels: labels,
+    datasets: [{
+      label: "Temperature (°C)",
+      data: tempData,
+      borderColor: "lime",
+      tension: 0.3
+    }]
+  }
+});
+
+setInterval(() => {
+  fetch(ESP32)
+    .then(r => r.json())
+    .then(d => {
+      document.getElementById("temp").innerText = d.temperature;
+      document.getElementById("hum").innerText = d.humidity;
+      document.getElementById("dist").innerText = d.distance;
+      document.getElementById("soil").innerText = d.soil;
+
+      const time = new Date().toLocaleTimeString();
+      labels.push(time);
+      tempData.push(d.temperature);
+
+      if (labels.length > 10) {
+        labels.shift();
+        tempData.shift();
+      }
+
+      chart.update();
+    });
+}, 2000);
+</script>
+
+</body>
+</html>
